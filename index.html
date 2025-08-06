@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>KuíOS App Creator</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      background: #f0f0f0;
+      padding: 20px;
+    }
+    h1 {
+      text-align: center;
+    }
+    .container {
+      background: white;
+      max-width: 700px;
+      margin: auto;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    label {
+      display: block;
+      margin-top: 10px;
+    }
+    input, textarea {
+      width: 100%;
+      padding: 8px;
+      margin-top: 5px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+    button {
+      margin-top: 20px;
+      padding: 10px;
+      background: #007bff;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      width: 100%;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #0056b3;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>KuíOS App Creator</h1>
+    
+    <label>App Title</label>
+    <input type="text" id="appTitle">
+
+    <label>App Description</label>
+    <textarea id="appDescription"></textarea>
+
+    <label>Author Name</label>
+    <input type="text" id="author">
+
+    <label>Upload app.sb3</label>
+    <input type="file" id="sb3File" accept=".sb3">
+
+    <label>Upload Icon.png</label>
+    <input type="file" id="iconFile" accept="image/png">
+
+    <label>Upload Thumbnail.png</label>
+    <input type="file" id="thumbnailFile" accept="image/png">
+
+    <label>Upload Other Scripts (optional)</label>
+    <input type="file" id="otherScripts" multiple>
+
+    <label>Upload Other Media Files (optional)</label>
+    <input type="file" id="otherMedia" multiple>
+
+    <button onclick="generateZip()">Download KuíOS App (.zip)</button>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script>
+    async function generateZip() {
+      const zip = new JSZip();
+
+      // Create folders
+      const scriptsFolder = zip.folder("Scripts");
+      const mediaFolder = zip.folder("Media");
+      const metadataFolder = zip.folder("metadata");
+
+      // Get values
+      const appTitle = document.getElementById("appTitle").value;
+      const appDescription = document.getElementById("appDescription").value;
+      const author = document.getElementById("author").value;
+
+      // JSON
+      const metadata = {
+        appdescription: appDescription || "No description",
+        apptitle: appTitle || "Untitled App",
+        author: author || "Anonymous"
+      };
+      metadataFolder.file("appmetadata.json", JSON.stringify(metadata, null, 2));
+
+      // Files
+      const sb3File = document.getElementById("sb3File").files[0];
+      const iconFile = document.getElementById("iconFile").files[0];
+      const thumbnailFile = document.getElementById("thumbnailFile").files[0];
+
+      if (!sb3File || !iconFile || !thumbnailFile) {
+        alert("You must upload app.sb3, Icon.png and Thumbnail.png.");
+        return;
+      }
+
+      // Add required files
+      scriptsFolder.file("app.sb3", sb3File);
+      mediaFolder.file("Icon.png", iconFile);
+      mediaFolder.file("Thumbnail.png", thumbnailFile);
+
+      // Optional scripts
+      const scriptFiles = document.getElementById("otherScripts").files;
+      for (let file of scriptFiles) {
+        scriptsFolder.file(file.name, file);
+      }
+
+      // Optional media
+      const mediaFiles = document.getElementById("otherMedia").files;
+      for (let file of mediaFiles) {
+        mediaFolder.file(file.name, file);
+      }
+
+      // Generate and download zip
+      const blob = await zip.generateAsync({ type: "blob" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = `${appTitle || "KuiOS_App"}.zip`;
+      link.click();
+    }
+  </script>
+</body>
+</html>
